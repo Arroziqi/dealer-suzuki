@@ -1,0 +1,1398 @@
+openapi: 3.0.3
+info:
+  title: Suzuki Sales Platform API
+  description: API contract for Suzuki Car Sales Platform (customer, sales, admin). Source of truth for frontend-backend communication.
+  version: 1.0.0
+servers:
+  - url: /api/v1
+security: []
+tags:
+  - name: public
+  - name: auth
+  - name: sales
+  - name: admin
+
+paths:
+  /cars:
+    get:
+      tags: [public]
+      summary: List cars
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - { name: category, in: query, schema: { type: string } }
+        - { name: min_price, in: query, schema: { type: number } }
+        - { name: max_price, in: query, schema: { type: number } }
+        - { name: transmission, in: query, schema: { type: string } }
+        - { name: availability, in: query, schema: { $ref: '#/components/schemas/AvailabilityStatus' } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarList'
+
+  /cars/{slug}:
+    get:
+      tags: [public]
+      summary: Car detail
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /promos:
+    get:
+      tags: [public]
+      summary: List promos
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - { name: state, in: query, schema: { type: string, enum: [active, scheduled, expired] } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromoList'
+
+  /promos/{slug}:
+    get:
+      tags: [public]
+      summary: Promo detail
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromoDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /news:
+    get:
+      tags: [public]
+      summary: List news
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsList'
+
+  /news/{slug}:
+    get:
+      tags: [public]
+      summary: News detail
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /faqs:
+    get:
+      tags: [public]
+      summary: List published FAQs
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Faq'
+
+  /simulations:
+    post:
+      tags: [public]
+      summary: Calculate simulation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimulationRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Simulation'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /leads:
+    post:
+      tags: [public]
+      summary: Submit lead (idempotent)
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Lead'
+        '200':
+          description: Idempotent replay
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Lead'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /chat:
+    post:
+      tags: [public]
+      summary: Chatbot answer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChatResponse'
+
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      summary: Refresh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token: { type: string }
+              required: [refresh_token]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthResponse'
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Logout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token: { type: string }
+      responses:
+        '204':
+          description: No Content
+
+  /sales/dashboard/summary:
+    get:
+      tags: [sales]
+      security: [{ bearerAuth: [] }]
+      summary: Sales dashboard summary
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SalesDashboardSummary'
+
+  /sales/leads:
+    get:
+      tags: [sales]
+      security: [{ bearerAuth: [] }]
+      summary: Sales lead list
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/LeadStatus' } }
+        - { name: source, in: query, schema: { $ref: '#/components/schemas/LeadSource' } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LeadListItem'
+                  meta:
+                    $ref: '#/components/schemas/Meta'
+
+  /sales/leads/{id}:
+    get:
+      tags: [sales]
+      security: [{ bearerAuth: [] }]
+      summary: Lead detail
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LeadDetail'
+
+  /sales/leads/{id}/status:
+    patch:
+      tags: [sales]
+      security: [{ bearerAuth: [] }]
+      summary: Update lead status
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadStatusUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Lead'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /sales/leads/{id}/notes:
+    post:
+      tags: [sales]
+      security: [{ bearerAuth: [] }]
+      summary: Add lead note
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string }
+              required: [note]
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Note'
+
+  /sales/leads/{id}/timeline:
+    get:
+      tags: [sales]
+      security: [{ bearerAuth: [] }]
+      summary: Lead timeline
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TimelineEvent'
+
+  /sales/prospects:
+    get:
+      tags: [sales]
+      security: [{ bearerAuth: [] }]
+      summary: Qualified prospects
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LeadListItem'
+
+  /sales/customers:
+    get:
+      tags: [sales]
+      security: [{ bearerAuth: [] }]
+      summary: Converted customers
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LeadListItem'
+
+  /sales/notifications:
+    get:
+      tags: [sales]
+      security: [{ bearerAuth: [] }]
+      summary: Sales notifications
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Notification'
+                  meta:
+                    $ref: '#/components/schemas/Meta'
+
+  /sales/notifications/{id}/read:
+    patch:
+      tags: [sales]
+      security: [{ bearerAuth: [] }]
+      summary: Mark notification read
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Notification'
+
+  /admin/dashboard/summary:
+    get:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: Admin dashboard summary
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AdminDashboardSummary'
+
+  /admin/cars:
+    post:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: Create car
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CarWrite'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Car'
+
+  /admin/cars/{id}:
+    patch:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: Update car
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CarWrite'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Car'
+    delete:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: Archive car (soft delete)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '204':
+          description: No Content
+
+  /admin/variants:
+    post:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: Create variant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VariantWrite'
+      responses:
+        '201':
+          description: Created
+
+  /admin/variants/{id}:
+    patch:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: Update variant
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VariantWrite'
+      responses:
+        '200':
+          description: OK
+
+  /admin/stock/{id}:
+    patch:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: Update stock status
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockUpdate'
+      responses:
+        '200':
+          description: OK
+
+  /admin/promos:
+    post:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: Create promo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromoWrite'
+      responses:
+        '201':
+          description: Created
+
+  /admin/promos/{id}:
+    patch:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: Update promo (incl publish/unpublish)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromoWrite'
+      responses:
+        '200':
+          description: OK
+
+  /admin/vouchers:
+    post:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: Generate voucher
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoucherWrite'
+      responses:
+        '201':
+          description: Created
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /admin/vouchers/{id}:
+    patch:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: Update voucher
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoucherWrite'
+      responses:
+        '200':
+          description: OK
+
+  /admin/banners:
+    get:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: List banners
+      responses:
+        '200':
+          description: OK
+    post:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: Create banner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BannerWrite'
+      responses:
+        '201':
+          description: Created
+
+  /admin/banners/{id}:
+    patch:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: Update banner
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BannerWrite'
+      responses:
+        '200':
+          description: OK
+
+  /admin/news:
+    get:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: List news (admin)
+      responses:
+        '200':
+          description: OK
+    post:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: Create news
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewsWrite'
+      responses:
+        '201':
+          description: Created
+
+  /admin/news/{id}:
+    patch:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: Update news
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewsWrite'
+      responses:
+        '200':
+          description: OK
+
+  /admin/leads:
+    get:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: Lead list (admin)
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/LeadStatus' } }
+        - { name: source, in: query, schema: { $ref: '#/components/schemas/LeadSource' } }
+        - { name: car_id, in: query, schema: { type: integer } }
+        - { name: promo_id, in: query, schema: { type: integer } }
+        - { name: date_from, in: query, schema: { type: string, format: date-time } }
+        - { name: date_to, in: query, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LeadListItem'
+                  meta:
+                    $ref: '#/components/schemas/Meta'
+
+  /admin/leads/{id}:
+    get:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: Lead detail (admin)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LeadDetail'
+
+  /admin/faqs:
+    get:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: List faqs (admin)
+      responses:
+        '200':
+          description: OK
+    post:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: Create faq
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FaqWrite'
+      responses:
+        '201':
+          description: Created
+
+  /admin/faqs/{id}:
+    patch:
+      tags: [admin]
+      security: [{ bearerAuth: [] }]
+      summary: Update faq
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FaqWrite'
+      responses:
+        '200':
+          description: OK
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, default: 1 }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, default: 20, maximum: 100 }
+
+  responses:
+    ValidationError:
+      description: Validation error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Conflict:
+      description: Conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    RateLimited:
+      description: Rate limited
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+
+  schemas:
+    ErrorEnvelope:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details:
+              type: object
+              additionalProperties: true
+
+    Meta:
+      type: object
+      properties:
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+        total_pages: { type: integer }
+
+    AvailabilityStatus:
+      type: string
+      enum: [AVAILABLE, LIMITED, OUT_OF_STOCK]
+    LeadStatus:
+      type: string
+      enum: [NEW, CONTACTED, FOLLOW_UP, QUALIFIED, CONVERTED, CLOSED]
+    LeadSource:
+      type: string
+      enum: [homepage, product_detail, promo, simulation, landing_page, campaign, chat, other]
+    PromoState:
+      type: string
+      enum: [DRAFT, SCHEDULED, ACTIVE, EXPIRED, INACTIVE]
+    ContentStatus:
+      type: string
+      enum: [DRAFT, PUBLISHED, UNPUBLISHED, ARCHIVED]
+    CarStatus:
+      type: string
+      enum: [DRAFT, PUBLISHED, ARCHIVED]
+    UserRole:
+      type: string
+      enum: [ADMIN, SALES]
+
+    Car:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        slug: { type: string }
+        name: { type: string }
+        category: { type: string }
+        short_description: { type: string }
+        description: { type: string }
+        status: { $ref: '#/components/schemas/CarStatus' }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    CarListItem:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        slug: { type: string }
+        name: { type: string }
+        category: { type: string }
+        short_description: { type: string }
+        starting_price: { type: number }
+        image: { type: string }
+        status: { $ref: '#/components/schemas/CarStatus' }
+        availability: { $ref: '#/components/schemas/AvailabilityStatus' }
+        has_promo: { type: boolean }
+
+    CarList:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CarListItem'
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    CarImage:
+      type: object
+      properties:
+        url: { type: string }
+        position: { type: integer }
+
+    Variant:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        price: { type: number }
+        transmission: { type: string }
+        color: { type: string }
+        specs:
+          type: object
+          additionalProperties: true
+        availability: { $ref: '#/components/schemas/AvailabilityStatus' }
+
+    CarDetail:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        slug: { type: string }
+        name: { type: string }
+        category: { type: string }
+        short_description: { type: string }
+        description: { type: string }
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/CarImage'
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/Variant'
+        promos:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer, format: int64 }
+              title: { type: string }
+              slug: { type: string }
+              state: { $ref: '#/components/schemas/PromoState' }
+
+    PromoListItem:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        slug: { type: string }
+        title: { type: string }
+        banner_url: { type: string }
+        description: { type: string }
+        state: { $ref: '#/components/schemas/PromoState' }
+        start_date: { type: string, format: date-time }
+        end_date: { type: string, format: date-time }
+        cta_label: { type: string }
+        cta_url: { type: string, nullable: true }
+
+    PromoList:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PromoListItem'
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    Voucher:
+      type: object
+      properties:
+        code: { type: string }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+        valid: { type: boolean }
+
+    PromoDetail:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        slug: { type: string }
+        title: { type: string }
+        banner_url: { type: string }
+        description: { type: string }
+        benefit: { type: string }
+        terms: { type: string }
+        state: { $ref: '#/components/schemas/PromoState' }
+        start_date: { type: string, format: date-time }
+        end_date: { type: string, format: date-time }
+        applicable_vehicles:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              slug: { type: string }
+        voucher:
+          $ref: '#/components/schemas/Voucher'
+        cta_label: { type: string }
+        cta_url: { type: string, nullable: true }
+
+    NewsListItem:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        slug: { type: string }
+        title: { type: string }
+        thumbnail_url: { type: string }
+        published_at: { type: string, format: date-time }
+        author: { type: string }
+
+    NewsList:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/NewsListItem'
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    NewsDetail:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        slug: { type: string }
+        title: { type: string }
+        content: { type: string }
+        thumbnail_url: { type: string }
+        published_at: { type: string, format: date-time }
+        author: { type: string }
+
+    Faq:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        question: { type: string }
+        answer: { type: string }
+        category: { type: string }
+
+    SimulationRequest:
+      type: object
+      required: [car_id, dp, tenor]
+      properties:
+        car_id: { type: integer, format: int64 }
+        variant_id: { type: integer, format: int64 }
+        price: { type: number }
+        dp: { type: number }
+        tenor: { type: integer }
+
+    Simulation:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        car_id: { type: integer, format: int64 }
+        variant_id: { type: integer, format: int64 }
+        price: { type: number }
+        dp: { type: number }
+        tenor: { type: integer }
+        interest_rate: { type: number }
+        installment: { type: number }
+        disclaimer: { type: string }
+
+    LeadRequest:
+      type: object
+      required: [name, whatsapp, source]
+      properties:
+        name: { type: string }
+        whatsapp: { type: string }
+        email: { type: string, nullable: true }
+        source: { $ref: '#/components/schemas/LeadSource' }
+        car_id: { type: integer, format: int64 }
+        variant_id: { type: integer, format: int64 }
+        promo_id: { type: integer, format: int64 }
+        simulation_id: { type: integer, format: int64 }
+        message: { type: string }
+
+    Lead:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        source: { $ref: '#/components/schemas/LeadSource' }
+        status: { $ref: '#/components/schemas/LeadStatus' }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        whatsapp_url: { type: string }
+
+    LeadListItem:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        whatsapp: { type: string }
+        email: { type: string, nullable: true }
+        vehicle: { type: string }
+        variant: { type: string }
+        promo: { type: string }
+        source: { $ref: '#/components/schemas/LeadSource' }
+        status: { $ref: '#/components/schemas/LeadStatus' }
+        assigned_sales: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    Note:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        note: { type: string }
+        author: { type: string }
+        created_at: { type: string, format: date-time }
+
+    TimelineEvent:
+      type: object
+      properties:
+        event: { type: string, enum: [created, status_changed, note_added, contacted, converted, closed] }
+        description: { type: string }
+        created_at: { type: string, format: date-time }
+
+    LeadDetail:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        whatsapp: { type: string }
+        email: { type: string, nullable: true }
+        source: { $ref: '#/components/schemas/LeadSource' }
+        vehicle:
+          type: object
+          properties:
+            id: { type: integer, format: int64 }
+            name: { type: string }
+            slug: { type: string }
+        variant:
+          type: object
+          properties:
+            id: { type: integer, format: int64 }
+            name: { type: string }
+        promo:
+          type: object
+          properties:
+            id: { type: integer, format: int64 }
+            title: { type: string }
+        simulation:
+          type: object
+          properties:
+            id: { type: integer, format: int64 }
+            installment: { type: number }
+            tenor: { type: integer }
+        message: { type: string }
+        status: { $ref: '#/components/schemas/LeadStatus' }
+        assigned_sales: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Note'
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimelineEvent'
+
+    LeadStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status: { $ref: '#/components/schemas/LeadStatus' }
+
+    ChatRequest:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+
+    ChatResponse:
+      type: object
+      properties:
+        answer: { type: string }
+        fallback_to_whatsapp: { type: boolean }
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string }
+        password: { type: string }
+
+    AuthResponse:
+      type: object
+      properties:
+        access_token: { type: string }
+        expires_in: { type: integer }
+        refresh_token: { type: string }
+        user:
+          type: object
+          properties:
+            id: { type: integer, format: int64 }
+            name: { type: string }
+            role: { $ref: '#/components/schemas/UserRole' }
+
+    SalesDashboardSummary:
+      type: object
+      properties:
+        new: { type: integer }
+        contacted: { type: integer }
+        follow_up: { type: integer }
+        qualified: { type: integer }
+        converted: { type: integer }
+        total: { type: integer }
+
+    AdminDashboardSummary:
+      type: object
+      properties:
+        total_cars: { type: integer }
+        active_promos: { type: integer }
+        new_leads: { type: integer }
+        active_vouchers: { type: integer }
+        stock_summary:
+          type: object
+          properties:
+            available: { type: integer }
+            limited: { type: integer }
+            out_of_stock: { type: integer }
+
+    Notification:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        type: { type: string, enum: [new_lead] }
+        title: { type: string }
+        message: { type: string }
+        data:
+          type: object
+          additionalProperties: true
+        read_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    CarWrite:
+      type: object
+      properties:
+        name: { type: string }
+        category: { type: string }
+        short_description: { type: string }
+        description: { type: string }
+        images:
+          type: array
+          items:
+            type: object
+            properties:
+              url: { type: string }
+              position: { type: integer }
+        status: { $ref: '#/components/schemas/CarStatus' }
+
+    VariantWrite:
+      type: object
+      properties:
+        car_id: { type: integer, format: int64 }
+        name: { type: string }
+        price: { type: number }
+        transmission: { type: string }
+        color: { type: string }
+        specs:
+          type: object
+          additionalProperties: true
+
+    StockUpdate:
+      type: object
+      properties:
+        status: { $ref: '#/components/schemas/AvailabilityStatus' }
+        quantity: { type: integer, nullable: true }
+
+    PromoWrite:
+      type: object
+      properties:
+        title: { type: string }
+        description: { type: string }
+        banner_url: { type: string }
+        benefit: { type: string }
+        terms: { type: string }
+        start_date: { type: string, format: date-time }
+        end_date: { type: string, format: date-time }
+        status: { type: string, enum: [DRAFT, PUBLISHED, UNPUBLISHED] }
+        cta_label: { type: string }
+        cta_url: { type: string }
+        applicable_car_ids:
+          type: array
+          items: { type: integer }
+
+    VoucherWrite:
+      type: object
+      properties:
+        code: { type: string }
+        promo_id: { type: integer, format: int64 }
+        start_date: { type: string, format: date-time }
+        end_date: { type: string, format: date-time }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+        usage_limit: { type: integer, nullable: true }
+
+    BannerWrite:
+      type: object
+      properties:
+        title: { type: string }
+        image_url: { type: string }
+        cta_label: { type: string }
+        cta_url: { type: string }
+        destination: { type: string }
+        start_date: { type: string, format: date-time }
+        end_date: { type: string, format: date-time }
+        is_active: { type: boolean }
+        position: { type: integer }
+
+    NewsWrite:
+      type: object
+      properties:
+        title: { type: string }
+        content: { type: string }
+        thumbnail_url: { type: string }
+        status: { $ref: '#/components/schemas/ContentStatus' }
+        seo_title: { type: string }
+        seo_description: { type: string }
+
+    FaqWrite:
+      type: object
+      properties:
+        question: { type: string }
+        answer: { type: string }
+        category: { type: string }
+        sort_order: { type: integer }
+        status: { $ref: '#/components/schemas/ContentStatus' }
