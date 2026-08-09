@@ -1,0 +1,26 @@
+---
+import CustomerLayout from '../layouts/CustomerLayout.astro'
+---
+
+<CustomerLayout>
+  <section class="mx-auto max-w-6xl px-4 py-16 text-center">
+    <h1 class="text-4xl font-bold text-gray-900">Suzuki Dealer</h1>
+    <p class="mt-4 text-lg text-gray-600">
+      Temukan mobil Suzuki impian Anda, lihat promo, dan dapatkan penawaran terbaik.
+    </p>
+    <div class="mt-8 flex justify-center gap-4">
+      <a
+        href="/mobil"
+        class="rounded-lg bg-brand-600 px-6 py-3 font-medium text-white hover:bg-brand-700"
+      >
+        Lihat Mobil
+      </a>
+      <a
+        href="/promo"
+        class="rounded-lg border border-gray-300 px-6 py-3 font-medium text-gray-700 hover:border-brand-600 hover:text-brand-600"
+      >
+        Lihat Promo
+      </a>
+    </div>
+  </section>
+</CustomerLayout>

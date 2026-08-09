@@ -1,0 +1,704 @@
+basePath: /api/v1
+definitions:
+  handler.carWrite:
+    properties:
+      category:
+        type: string
+      description:
+        type: string
+      name:
+        type: string
+      short_description:
+        type: string
+      status:
+        type: string
+    type: object
+  handler.leadCreateRequest:
+    properties:
+      car_id:
+        type: integer
+      email:
+        type: string
+      message:
+        type: string
+      name:
+        type: string
+      promo_id:
+        type: integer
+      simulation_id:
+        type: integer
+      source:
+        type: string
+      variant_id:
+        type: integer
+      whatsapp:
+        type: string
+    type: object
+  handler.leadStatusRequest:
+    properties:
+      status:
+        type: string
+    type: object
+  handler.loginRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+  handler.noteRequest:
+    properties:
+      note:
+        type: string
+    type: object
+  handler.promoWrite:
+    properties:
+      applicable_car_ids:
+        items:
+          type: integer
+        type: array
+      banner_url:
+        type: string
+      benefit:
+        type: string
+      cta_label:
+        type: string
+      cta_url:
+        type: string
+      description:
+        type: string
+      end_date:
+        type: string
+      start_date:
+        type: string
+      status:
+        type: string
+      terms:
+        type: string
+      title:
+        type: string
+    type: object
+  handler.refreshRequest:
+    properties:
+      refresh_token:
+        type: string
+    type: object
+  handler.simulationRequest:
+    properties:
+      car_id:
+        type: integer
+      dp:
+        type: number
+      price:
+        type: number
+      tenor:
+        type: integer
+      variant_id:
+        type: integer
+    type: object
+  handler.stockUpdate:
+    properties:
+      quantity:
+        type: integer
+      status:
+        type: string
+    type: object
+  handler.variantWrite:
+    properties:
+      car_id:
+        type: integer
+      color:
+        type: string
+      name:
+        type: string
+      price:
+        type: integer
+      specs:
+        additionalProperties: {}
+        type: object
+      transmission:
+        type: string
+    type: object
+  handler.voucherWrite:
+    properties:
+      code:
+        type: string
+      end_date:
+        type: string
+      promo_id:
+        type: integer
+      start_date:
+        type: string
+      status:
+        type: string
+      usage_limit:
+        type: integer
+    type: object
+  response.Envelope:
+    properties:
+      data: {}
+      meta: {}
+    type: object
+  response.ErrorBody:
+    properties:
+      code:
+        type: string
+      details:
+        additionalProperties:
+          type: string
+        type: object
+      message:
+        type: string
+    type: object
+  response.ErrorEnvelope:
+    properties:
+      error:
+        $ref: '#/definitions/response.ErrorBody'
+    type: object
+info:
+  contact: {}
+  description: API untuk website penjualan mobil Suzuki.
+  title: Suzuki Sales Platform API
+  version: "1.0"
+paths:
+  /admin/cars:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Car
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.carWrite'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - bearerAuth: []
+      summary: Create car
+      tags:
+      - admin
+  /admin/cars/{id}:
+    delete:
+      parameters:
+      - description: car id
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+      security:
+      - bearerAuth: []
+      summary: Archive car
+      tags:
+      - admin
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: car id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Car
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.carWrite'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - bearerAuth: []
+      summary: Update car
+      tags:
+      - admin
+  /admin/promos:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Promo
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.promoWrite'
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - bearerAuth: []
+      summary: Create promo
+      tags:
+      - admin
+  /admin/promos/{id}:
+    patch:
+      parameters:
+      - description: promo id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Promo
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.promoWrite'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - bearerAuth: []
+      summary: Update promo
+      tags:
+      - admin
+  /admin/stock/{id}:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: variant id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Stock
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.stockUpdate'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - bearerAuth: []
+      summary: Update stock status
+      tags:
+      - admin
+  /admin/variants:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Variant
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.variantWrite'
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - bearerAuth: []
+      summary: Create variant
+      tags:
+      - admin
+  /admin/variants/{id}:
+    patch:
+      parameters:
+      - description: variant id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Variant
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.variantWrite'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - bearerAuth: []
+      summary: Update variant
+      tags:
+      - admin
+  /admin/vouchers:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Voucher
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.voucherWrite'
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.ErrorEnvelope'
+      security:
+      - bearerAuth: []
+      summary: Generate voucher
+      tags:
+      - admin
+  /admin/vouchers/{id}:
+    patch:
+      parameters:
+      - description: voucher id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Voucher
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.voucherWrite'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - bearerAuth: []
+      summary: Update voucher
+      tags:
+      - admin
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Credential
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.loginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorEnvelope'
+      summary: Login user
+      tags:
+      - auth
+  /auth/logout:
+    post:
+      consumes:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+      summary: Logout user
+      tags:
+      - auth
+  /auth/refresh:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Refresh token
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.refreshRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorEnvelope'
+      summary: Refresh access token
+      tags:
+      - auth
+  /cars:
+    get:
+      parameters:
+      - default: 1
+        description: page
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: limit
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      summary: List cars
+      tags:
+      - public
+  /cars/{slug}:
+    get:
+      parameters:
+      - description: car slug
+        in: path
+        name: slug
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ErrorEnvelope'
+      summary: Car detail
+      tags:
+      - public
+  /leads:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Idempotency key
+        in: header
+        name: Idempotency-Key
+        required: true
+        type: string
+      - description: Lead
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.leadCreateRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/response.ErrorEnvelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/response.ErrorEnvelope'
+      summary: Submit lead
+      tags:
+      - public
+  /promos:
+    get:
+      parameters:
+      - description: active|scheduled|expired
+        in: query
+        name: state
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      summary: List promos
+      tags:
+      - public
+  /promos/{slug}:
+    get:
+      parameters:
+      - description: promo slug
+        in: path
+        name: slug
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ErrorEnvelope'
+      summary: Promo detail
+      tags:
+      - public
+  /sales/leads:
+    get:
+      parameters:
+      - description: page
+        in: query
+        name: page
+        type: integer
+      - description: limit
+        in: query
+        name: limit
+        type: integer
+      - description: status
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - bearerAuth: []
+      summary: Lead list
+      tags:
+      - sales
+  /sales/leads/{id}:
+    get:
+      parameters:
+      - description: lead id
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - bearerAuth: []
+      summary: Lead detail
+      tags:
+      - sales
+  /sales/leads/{id}/notes:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: lead id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Note
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.noteRequest'
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - bearerAuth: []
+      summary: Add lead note
+      tags:
+      - sales
+  /sales/leads/{id}/status:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: lead id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Status
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.leadStatusRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/response.ErrorEnvelope'
+      security:
+      - bearerAuth: []
+      summary: Update lead status
+      tags:
+      - sales
+  /simulations:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Simulation input
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.simulationRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/response.ErrorEnvelope'
+      summary: Calculate simulation
+      tags:
+      - public
+securityDefinitions:
+  bearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

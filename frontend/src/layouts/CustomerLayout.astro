@@ -1,0 +1,22 @@
+---
+import Header from '../shared/components/organisms/Header'
+import Footer from '../shared/components/organisms/Footer'
+import '../styles/global.css'
+---
+
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Suzuki Dealer — temukan mobil Suzuki impian Anda" />
+    <title>Suzuki Dealer</title>
+  </head>
+  <body>
+    <Header />
+    <main class="min-h-screen">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>
